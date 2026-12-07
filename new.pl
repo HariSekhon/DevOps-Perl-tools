@@ -74,7 +74,7 @@ winfile     Windows file
 If type is omitted, it is taken from the file extension, otherwise it defaults to unix file
 ";
 
-$VERSION = "0.11.4";
+$VERSION = "0.11.5";
 
 use strict;
 use warnings;
@@ -90,6 +90,7 @@ use Cwd qw/abs_path cwd realpath/;
 use File::Copy;
 use File::Glob qw(:globally :nocase);
 use File::Path 'make_path';
+use File::Spec;
 use File::Temp 'tempfile';
 #use Git;
 #use Mojo::Template;
@@ -509,7 +510,9 @@ sub process_extension_logic(){
     }
 
     my $base_filename = basename $filename;
-    my $dirname = abs_path(dirname($filename));
+    # returns undef if dir doesn't already exist, breaking regex validation
+    #my $dirname = abs_path(dirname($filename));
+    my $dirname = File::Spec->rel2abs(dirname($filename));
     $dirname =~ /^($dirname_regex)$/ or die "directory '$dirname' failed regex safety validation";
     $dirname = $1;
     if(! -d $dirname){
