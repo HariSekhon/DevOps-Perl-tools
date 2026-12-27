@@ -15,7 +15,7 @@
 #
 
 $DESCRIPTION = "Anonymizes sensitive values in text logs and configs for safer sharing in
-vendor emails, public tickets, Jiras, pastebin-like sites and AI debug pastes
+vendor emails, public GitHub issues or Jira tickets, pastebin sites and AI debug pastes
 
 Redacts usernames, group names, passwords, tokens, HTTP credentials, email addresses, Kerberos principals,
 LDAP names and attributes
