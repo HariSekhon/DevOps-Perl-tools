@@ -175,20 +175,26 @@ have moved to my [DevOps Python Tools](https://github.com/HariSekhon/DevOps-Pyth
 
 #### Linux
 
-- `anonymize.pl` - anonymizes your configs / logs from files or stdin (for pasting to Apache Jira tickets or mailing
-- lists)
-  - anonymizes:
-    - hostnames / domains / FQDNs
-    - email addresses
-    - IP + MAC addresses
-    - Kerberos principals
-    - [Cisco](https://www.cisco.com) &
-      [Juniper](https://www.juniper.net) [ScreenOS](https://www.juniper.net/documentation/product/en_US/screenos)
-      configurations passwords, shared keys and SNMP strings
-  - `anonymize_custom.conf` - put regex of your Name/Company/Project/Database/Tables to anonymize to `<custom>`
-    placeholder tokens indicate what was stripped out (eg. `<fqdn>`, `<password>`, `<custom>`)
-  - `--ip-prefix` leaves the last IP octect to aid in cluster debugging to still see differentiated nodes communicating
-    with each other to compare configs and log communications
+- `anonymize.pl` - anonymizes sensitive values in config files and logs read from files or stdin, for safer sharing
+  in vendor emails, public GitHub issues or Jira tickets, pastebin sites or AI debug pastes
+  - Redacts usernames, group names, passwords, HTTP credentials, authorization tokens, email addresses, and
+    Kerberos principals
+  - Redacts LDAP distinguished-name components and common LDAP attributes, including names, account IDs,
+    memberships, descriptions, and contact details
+  - Redacts IPv4 addresses, IP prefixes, subnet masks, MAC addresses, hostnames, domains, and FQDNs
+    `--ip-prefix` leaves the last IPv4 octet visible to help distinguish communicating cluster nodes
+  - Redacts AWS account IDs, ARNs and resource names, access keys, secret keys, STS credentials, S3 bucket names,
+    security group IDs, and subnet IDs
+  - Redacts database names, database instances, schemas, and table names, plus generic file URLs, keys, cluster
+    names, function names, and load balancer names
+  - Redacts Windows SIDs, proxy details, and network configuration secrets and identifiers from Cisco IOS/IOS-XR/
+    NX-OS, Juniper ScreenOS, and Juniper JunOS configurations
+  - `--all` enables the available anonymizations, including custom phrases, but leaves port numbers visible for
+    debugging. Use `--port` when port numbers should also be anonymized
+  - `anonymize_custom.conf` - add one regex per line for names, companies, projects, databases, tables, or other
+    private values to replace with `<custom>`. Blank lines and lines beginning with `#` are ignored.
+    Placeholder tokens show the kind of value removed, for example `<fqdn>`, `<password>`, and `<custom>`.
+  - `anonymize_ignore.conf` - add regex patterns for text that host, domain, and FQDN matching should preserve
 - `diffnet.pl` - simplifies diff output to show only lines added/removed, not moved, from patch files or stdin (pipe
   from standard `diff` or `git diff` commands)
 - `xml_diff.pl` / `hadoop_config_diff.pl` - tool to help find differences between XML / Hadoop configs, can diff XML
