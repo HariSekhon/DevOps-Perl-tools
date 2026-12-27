@@ -159,6 +159,7 @@ unless(
     $kerberos +
     $network +
     $user +
+    $group +
     $password +
     $port +
     $proxy +
