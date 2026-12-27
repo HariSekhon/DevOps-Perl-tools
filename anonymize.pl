@@ -104,7 +104,7 @@ my $skip_exceptions = 0;
     "G|group"       => [ \$group,       "Apply group name anonymization" ],
     "p|password"    => [ \$password,    "Apply password anonymization against --password switches (can't catch MySQL -p<password> since it's too ambiguous with bunched arguments, can use --custom to work around). Also covers curl -u user:password" ],
     "T|http-auth"   => [ \$http_auth,   "Apply HTTP auth anonymization to replace http://username:password\@ => http://<user>:<password>\@. Also works with https://" ],
-    "k|kerberos"    => [ \$kerberos,    "Kerberos 5 principals in the form <user>/<instance>@<domain> (where <domain> must match a valid domain name - otherwise use --custom and populate anonymize_custom.conf). This is applied before --email in order to prevent the email replacement leaving user/host\@realm as user/<email_regex>, which would have exposed 'user'" ],
+    "k|kerberos"    => [ \$kerberos,    "Kerberos 5 principals in the form <user>/<instance>@<domain> (where <domain> must match a valid domain name - otherwise use --custom and populate anonymize_custom.conf). This is applied before --email in order to prevent the email replacement leaving user/host\@realm as user/<email_regex>, which would have exposed 'user'. Hadoop principals preserve the generic _HOST placeholder eg. <user>/_HOST@<realm> (if wanting to retain full prefix eg. NN/_HOST then use --domain instead of --kerberos). --kerberos auto-enables --email, --domain and --fqdn" ],
     "E|email"       => [ \$email,       "Apply email format anonymization" ],
     "L|ldap"        => [ \$ldap,        "Apply LDAP distinguished name and attribute anonymization" ],
     "W|windows"     => [ \$windows,     "Apply Windows SID anonymization" ],
@@ -238,10 +238,10 @@ sub anonymize($){
     $string = anonymize_db          ($string)  if $db;
     $string = anonymize_generic     ($string)  if $generic;
     $string = anonymize_kerberos    ($string)  if $kerberos; # must be done before anonymize_email and anonymize_host in order to match
-    $string = anonymize_email       ($string)  if $email;    # must be done before anonymize_host in order to match
+    $string = anonymize_email       ($string)  if $email or $kerberos;    # must be done before anonymize_host in order to match
     $string = anonymize_host        ($string)  if $host;
-    $string = anonymize_fqdn        ($string)  if $fqdn     and not $host;
-    $string = anonymize_domain      ($string)  if $domain   and not $host;
+    $string = anonymize_fqdn        ($string)  if ($fqdn     and not $host) or $kerberos;
+    $string = anonymize_domain      ($string)  if ($domain   and not $host) or $kerberos;
     $string = anonymize_hostname    ($string)  if $hostname and not $host;
     $string = anonymize_group       ($string)  if $group;
     $string = anonymize_user        ($string)  if $user;
