@@ -282,7 +282,7 @@ sub anonymize_generic($){
 
 sub anonymize_ldap($){
     my $s = shift;
-    my $values = qr/[\\%\s\w-]+/;
+    #my $values = qr/[\\%\s\w-]+/;
     $s =~ s/(\b(CN|DC|L|O|OU|ST|STREET|UID)\s*[=:]+\s*)(?!(?:Person|Schema|Configuration),)([^,]+)/$1 . '<' . lc($2) . '>'/gie;
     my @attrs = qw(
         adminDescription
