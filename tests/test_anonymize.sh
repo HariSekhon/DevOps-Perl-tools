@@ -18,7 +18,7 @@ set -euo pipefail
 [ -n "${DEBUG:-}" ] && set -x
 srcdir="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
-test_nums="${1:-}"
+test_nums="${*:-}"
 #parallel=""
 #if [ "$test_num" = "p" ]; then
 #    parallel="1"
@@ -56,9 +56,9 @@ if [ -z "$test_nums" ]; then
     echo "testing --email replacememnt format:"
     # need expansion for perl -T
     # shellcheck disable=SC2086
-    run_grep "<email>" $anonymize --email <<< "hari@domain.com"
+    run_grep "<user>@<domain>" $anonymize --email <<< "hari@domain.com"
     # shellcheck disable=SC2086
-    run_grep "<email>" $anonymize -E <<< "hari@domain.com"
+    run_grep "<user>@<domain>" $anonymize -E <<< "hari@domain.com"
 
     echo "testing --ip-prefix behaviour:"
     # need expansion for perl -T
@@ -132,7 +132,7 @@ dest[17]="/usr/hdp/2.3.0.0-2557"
 #src[18]="/usr/hdp/2.3.0.0"
 #dest[18]="/usr/hdp/2.3.0.0"
 src[18]="hari/blah@realm.com"
-dest[18]="<kerberos_principal>"
+dest[18]="<user>/<instance>@<domain>"
 
 src[19]="ranger-plugins-audit-0.5.0.2.3.0.0-2557.jar"
 dest[19]="ranger-plugins-audit-0.5.0.2.3.0.0-2557.jar"
@@ -186,6 +186,50 @@ src[35]="A1-B2-C3-D4-E4-F6"
 dest[35]="<mac>"
 
 args="-ae"
+
+# Cases covering the newer Python anonymization families.
+src[36]="service/host.example.com@REALM.COM"
+dest[36]="<user>/<instance>@<domain>"
+src[37]="MYDOMAIN\\alice"
+dest[37]="<domain>\\<user>"
+src[38]="CN=Hari Sekhon,OU=MyOU,DC=MyDomain,DC=com"
+dest[38]="CN=<cn>,OU=<ou>,DC=<dc>,DC=<dc>"
+src[39]="sAMAccountName: hari"
+dest[39]="sAMAccountName: <samaccountname>"
+src[40]="S-1-5-21-3623811015-3361044348-30300820-1013"
+dest[40]="<windows_SID>"
+src[41]="--db-name my_database"
+dest[41]="--db-name <database>"
+src[42]="--cluster-id cluster-prod"
+dest[42]="--cluster-id <cluster>"
+src[43]="file:///etc/my-secret.conf"
+dest[43]="file://<file>"
+src[44]="arn:aws:iam::123456789012:role/ProductionAdmin"
+dest[44]="arn:aws:iam::<account_id>:role/<role>"
+src[45]="AKIA1234567890ABCDEF"
+dest[45]="<access_key>"
+src[46]="s3://customer-bucket/path/object"
+dest[46]="s3://<bucket>/path/object"
+src[47]="--db-instance-name production-db"
+dest[47]="--db-instance-name <database_instance>"
+src[48]="--schema-name customer_data"
+dest[48]="--schema-name <schema>"
+src[49]="--key-id private-key-123"
+dest[49]="--key-id <key>"
+src[50]="--function-name calculate_salary"
+dest[50]="--function-name <function>"
+src[51]="--load-balancer-name public-lb"
+dest[51]="--load-balancer-name <load_balancer_name>"
+src[52]="--group-name engineering"
+dest[52]="--group-name <group>"
+src[53]="subnet-1234abcd"
+dest[53]="<subnet-xxxxxxxx>"
+src[54]="sg-1234abcd"
+dest[54]="<sg-xxxxxxxx>"
+src[55]="uid = alice"
+dest[55]="uid = <uid>"
+src[56]="Authorization: Basic YWRtaW46cGFzc3dvcmQ="
+dest[56]="Authorization: Basic <token>"
 
 # TODO: updates
 #src[36]='\\blah'
@@ -371,7 +415,7 @@ test_anonymize(){
     # didn't work for \e escape codes for ANSI stripping test
     #result="$(echo -e "$src" | $anonymize $args)"
     result="$($anonymize $args <<< "$src")"
-    if grep -xFq "$dest" <<< "$result"; then
+    if grep -xFq -- "$dest" <<< "$result"; then
         echo -n "SUCCEEDED anonymization test $i"
         if [ -n "${SHOW_OUTPUT:-}" ]; then
             echo " => $dest"
@@ -402,24 +446,15 @@ fi
 # this gives the number of elements and prevents testing the last element(s) if commenting something out in the middle
 #for (( i = 0 ; i < ${#src[@]} ; i++ )); do
 run_tests(){
-    set +e
-    type -P python &>/dev/null
-    python_available=$?
-    set -e
     # expands to the list of indicies in the array, starting at zero - this is easier to work with that ${#src} which is a total
     # that is off by one for index usage and doesn't support sparse arrays for any  missing/disabled test indicies
     test_numbers="${*:-${!src[@]}}"
     for i in $test_numbers; do
         [ -n "${src[$i]:-}" ]  || { echo "code error: src[$i] not defined";  exit 1; }
         [ -n "${dest[$i]:-}" ] || { echo "code error: dest[$i] not defined"; exit 1; }
-        if [ $python_available -ne 0 ]; then
-            test_anonymize "${src[$i]}" "${dest[$i]}"
-            run++
-        fi
+        test_anonymize "${src[$i]}" "${dest[$i]}"
+        run++
     done
-    if [ $python_available -eq 0 ]; then
-        "$srcdir/test_anonymize.py" "${*:-${!src[@]}}"
-    fi
 }
 run_tests "$@"  # ignore_run_unqualified
 
