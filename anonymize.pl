@@ -238,10 +238,10 @@ sub anonymize($){
     $string = anonymize_db          ($string)  if $db;
     $string = anonymize_generic     ($string)  if $generic;
     $string = anonymize_kerberos    ($string)  if $kerberos; # must be done before anonymize_email and anonymize_host in order to match
-    $string = anonymize_email       ($string)  if $email or $kerberos;    # must be done before anonymize_host in order to match
+    $string = anonymize_email       ($string)  if $email or $kerberos; # must be done before anonymize_host in order to match
     $string = anonymize_host        ($string)  if $host;
-    $string = anonymize_fqdn        ($string)  if ($fqdn     and not $host) or $kerberos;
-    $string = anonymize_domain      ($string)  if ($domain   and not $host) or $kerberos;
+    $string = anonymize_fqdn        ($string)  if ($fqdn    and not $host) or $kerberos;
+    $string = anonymize_domain      ($string)  if ($domain  and not $host) or $kerberos;
     $string = anonymize_hostname    ($string)  if $hostname and not $host;
     $string = anonymize_group       ($string)  if $group;
     $string = anonymize_user        ($string)  if $user;
