@@ -14,17 +14,30 @@
 #  https://www.linkedin.com/in/HariSekhon
 #
 
-$DESCRIPTION = "Anonymizes usernames, passwords, IP addresses, hostnames, emails addresses, Company Name, Your Name(!) from text logs or config files to make suitable for sharing in email with vendors, public tickets, Jiras or pastebin like websites.
+$DESCRIPTION = "Anonymizes sensitive values in text logs and configs for safer sharing in
+vendor emails, public tickets, Jiras, pastebin-like sites and AI debug pastes
 
-Also has support for network device configurations including Cisco and Juniper, and should work on devices with similar configs as well.
+Redacts usernames, group names, passwords, tokens, HTTP credentials, email addresses, Kerberos principals,
+LDAP names and attributes
 
-Works like a standard unix filter program, reading from file arguments or standard input and printing the modified output to standard output (to redirect to a new file or copy buffer).
+Network and infrastructure redactions include IPv4 addresses and prefixes, subnet masks, MAC addresses,
+hostnames, domains, FQDNs, optional ports, proxy details, Windows SIDs, database names and schemas,
+generic file and resource names, and AWS account IDs, ARNs, access keys, secret keys, session tokens,
+buckets, security groups, and subnet IDs
 
-Create a list of phrases to anonymize from config by placing them in anonymize_custom.conf in the same directory as this program, one PCRE format regex per line, blank lines and lines prefixed with # are ignored.
+Network configuration support covers Cisco, Juniper ScreenOS, and Juniper JunOS secrets and identifiers.
+The --all option enables the available anonymizations except port redaction, which is opt-in so service
+ports can remain useful for debugging. Hostname matching can be broad, so review output before sharing
 
-Ignore phrases are in a similar file anonymize_ignore.conf, also adjacent to this program.
+Custom phrases or PCRE patterns can be listed in anonymize_custom.conf beside this program, one per line
+Blank lines and lines prefixed with # are ignored. Ignore patterns can be listed in anonymize_ignore.conf
 
-There is also a newer Python version with more redactions and features such as --hash-hostnames available at https://github.com/HariSekhon/DevOps-Python-tools
+The program works as a Unix filter: it reads file arguments or standard input and writes anonymized text
+to standard output. Use --strip-cr to remove carriage returns from line endings. Exception-skipping
+options can preserve Java and Python stack trace lines from broad host and domain matching.
+
+A Python version with additional features such as --hash-hostnames is available at
+https://github.com/HariSekhon/DevOps-Python-tools
 ";
 
 $VERSION = "0.14.0";
