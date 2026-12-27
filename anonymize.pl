@@ -377,9 +377,9 @@ sub anonymize_aws($){
     $s =~ s/\bASIA[A-Za-z0-9]{16}\b/<sts_access_key>/g;
     $s =~ s/\b[A-Za-z0-9][A-Za-z0-9\/+=-]{238,}/<sts_token>/g;
     $s =~ s/\b[A-Za-z0-9][A-Za-z0-9\/+=-]{38}[A-Za-z0-9]\b/<secret_key>/g;
-    $s =~ s/\bsg-[A-Za-z0-9]{8}\b/<sg-xxxxxxxx>/g;
+    $s =~ s/\bsg-(?:[A-Za-z0-9]{8}|[A-Za-z0-9]{17})\b/<sg-xxxxxxxx>/g;
     $s =~ s{(\bs3a?)://[^/]+/}{$1://<bucket>/}gi;
-    $s =~ s/(?<!<)\bsubnet-[A-Za-z0-9]{8}\b/<subnet-xxxxxxxx>/g;
+    $s =~ s/(?<!<)\bsubnet-(?:[A-Za-z0-9]{8}|[A-Za-z0-9]{17})\b/<subnet-xxxxxxxx>/g;
     return $s;
 }
 
@@ -605,6 +605,7 @@ sub anonymize_http_auth($){
 
 sub anonymize_kerberos($){
     my $string = shift;
+    $string =~ s/\b$user_regex\@$domain_regex/<kerberos_principal>/go;
     $string =~ s{\bhost/(_HOST|HTTP)\@$hostname_regex}{host/$1\@<domain>}gi;
     $string =~ s{\bhost/$hostname_regex\@$hostname_regex}{host/<instance>\@<domain>}gi;
     $string =~ s{\b$user_regex/(_HOST|HTTP)\@$hostname_regex}{<user>/$1\@<domain>}gi;
