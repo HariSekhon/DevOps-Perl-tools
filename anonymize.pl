@@ -27,7 +27,7 @@ Ignore phrases are in a similar file anonymize_ignore.conf, also adjacent to thi
 There is also a newer Python version with more redactions and features such as --hash-hostnames available at https://github.com/HariSekhon/DevOps-Python-tools
 ";
 
-$VERSION = "0.13.1";
+$VERSION = "0.14.0";
 
 use strict;
 use warnings;
@@ -63,6 +63,12 @@ my $cisco     = 0;
 my $screenos  = 0;
 my $junos     = 0;
 my $custom    = 0;
+my $aws       = 0;
+my $db        = 0;
+my $generic   = 0;
+my $ldap      = 0;
+my $windows   = 0;
+my $group     = 0;
 my $cr        = 0;
 my $skip_java_exceptions = 0;
 my $skip_python_tracebacks = 0;
@@ -71,6 +77,9 @@ my $skip_exceptions = 0;
 %options = (
     "f|files=s"     => [ \$file,        "File(s) to anonymize, non-option arguments are also counted as files. If no files are given uses standard input stream" ],
     "a|all"         => [ \$all,         "Apply all anonymizations (careful this includes --host which can be overzealous and match too many things, in which case try more targeted anonymizations below)" ],
+    "w|aws"         => [ \$aws,         "Apply AWS anonymization to account IDs, keys, tokens, ARNs, buckets and resource IDs" ],
+    "b|db|database" => [ \$db,          "Apply database name, instance, schema and table anonymization" ],
+    "g|generic"     => [ \$generic,     "Apply generic file, key, cluster, function and load balancer anonymization" ],
     "i|ip"          => [ \$ip,          "Apply IPv4 IP address and Mac address format anonymization. This and --ip-prefix below can end up matching version numbers (eg. \"HDP 2.2.4.2\" => \"HDP <ip>\"), in which case you can switch to putting your network prefix regex in anonymize_custom.conf and using just use --custom instead" ],
     "ip-prefix"     => [ \$ip_prefix,   "Apply IPv4 IP address prefix anonymization but leave last octet to help distinguish nodes for cluster debugging (eg. \"node 172.16.100.51 failed to contact 172.16.100.52\" => \"<ip_prefix>.51 failed to contact <ip_prefix>.52\") , still applies full Mac address format anonymization" ],
     "H|host"        => [ \$host,        "Apply host, domain and fqdn format anonymization (same as -odF). This may anonymize some Java stack traces of class names also, in which case you can either try --skip-java-exceptions or avoid using --domain/--fqdn (or --host/--all which includes them), and instead use --custom and put your host/domain regex in anonymize_custom.conf" ],
@@ -79,10 +88,13 @@ my $skip_exceptions = 0;
     "F|fqdn"        => [ \$fqdn,        "Apply fqdn format anonymization" ],
     "P|port"        => [ \$port,        "Apply port anonymization (not included in --all since you usually want to include port numbers for cluster or service debugging)" ],
     "u|user"        => [ \$user,        "Apply user anonymization (user=<user>). Auto enables --password)" ],
+    "G|group"       => [ \$group,       "Apply group name anonymization" ],
     "p|password"    => [ \$password,    "Apply password anonymization against --password switches (can't catch MySQL -p<password> since it's too ambiguous with bunched arguments, can use --custom to work around). Also covers curl -u user:password" ],
     "T|http-auth"   => [ \$http_auth,   "Apply HTTP auth anonymization to replace http://username:password\@ => http://<user>:<password>\@. Also works with https://" ],
     "k|kerberos"    => [ \$kerberos,    "Kerberos 5 principals in the form <primary>@<realm> or <primary>/<instance>@<realm> (where <realm> must match a valid domain name - otherwise use --custom and populate anonymize_custom.conf). These kerberos principals are anonymized to <kerberos_principal>. There is a special exemption for Hadoop Kerberos principals such as NN/_HOST@<realm> which preserves the literal '_HOST' instance since that's useful to know for debugging, the principal and realm will still be anonymized in those cases (if wanting to retain NN/_HOST then use --domain instead of --kerberos). This is applied before --email in order to not prevent the email replacement leaving this as user/host\@realm to user/<email_regex>, which would have exposed 'user'" ],
     "E|email"       => [ \$email,       "Apply email format anonymization" ],
+    "L|ldap"        => [ \$ldap,        "Apply LDAP distinguished name and attribute anonymization" ],
+    "W|windows"     => [ \$windows,     "Apply Windows SID anonymization" ],
     "x|proxy"       => [ \$proxy,       "Apply anonymization to remove proxy host, user etc (eg. from curl -iv output). You should probably also apply --ip and --host if using this.Auto enables --http-auth" ],
     "n|network"     => [ \$network,     "Apply all network anonymization, whether Cisco, ScreenOS, JunOS for secrets, auth, usernames, passwords, md5s, PSKs, AS, SNMP etc." ],
     "c|cisco"       => [ \$cisco,       "Apply Cisco IOS/IOS-XR/NX-OS configuration format anonymization" ],
@@ -96,7 +108,7 @@ my $skip_exceptions = 0;
 );
 remove_timeout();
 
-@usage_order = qw/files all ip ip-prefix host hostname domain fqdn port password kerberos email proxy network cisco screenos junos custom cr skip-java-exceptions skip-python-tracebacks skip-exceptions/;
+@usage_order = qw/files all aws db generic ip ip-prefix host hostname domain fqdn port user group password kerberos email ldap windows proxy network cisco screenos junos custom cr skip-java-exceptions skip-python-tracebacks skip-exceptions/;
 get_options();
 if($all){
     $ip        = 1;
@@ -109,9 +121,20 @@ if($all){
     $password  = 1;
     $proxy     = 1;
     $custom    = 1;
+    $aws       = 1;
+    $db        = 1;
+    $generic   = 1;
+    $ldap      = 1;
+    $windows   = 1;
+    $group     = 1;
 }
 unless(
     $cisco +
+    $aws +
+    $db +
+    $generic +
+    $ldap +
+    $windows +
     $custom +
     $domain +
     $fqdn +
@@ -138,6 +161,7 @@ if($skip_exceptions){
 }
 if($user){
     $password = 1;
+    $group = 1;
 }
 
 my @files = parse_file_option($file, "args are files");
@@ -196,14 +220,20 @@ sub anonymize($){
     #return "$string$line_ending" if anonymize_ignore($string);
     $string = anonymize_ip_prefix   ($string)  if $ip_prefix;
     $string = anonymize_ip          ($string)  if $ip and not $ip_prefix;
+    $string = anonymize_mac         ($string)  if $ip_prefix;
+    $string = anonymize_db          ($string)  if $db;
+    $string = anonymize_generic     ($string)  if $generic;
     $string = anonymize_kerberos    ($string)  if $kerberos; # must be done before anonymize_email and anonymize_host in order to match, otherwise anonymize_email will leave user@<email_regex>
     $string = anonymize_email       ($string)  if $email;    # must be done before anonymize_host in order to match
     $string = anonymize_host        ($string)  if $host;
     $string = anonymize_fqdn        ($string)  if $fqdn     and not $host;
     $string = anonymize_domain      ($string)  if $domain   and not $host;
     $string = anonymize_hostname    ($string)  if $hostname and not $host;
+    $string = anonymize_group       ($string)  if $group;
     $string = anonymize_user        ($string)  if $user;
     $string = anonymize_password    ($string)  if $password;
+    $string = anonymize_ldap        ($string)  if $ldap;
+    $string = anonymize_windows     ($string)  if $windows;
     $string = anonymize_port        ($string)  if $port;
     $string = anonymize_http_auth   ($string)  if $http_auth;
     $string = anonymize_proxy       ($string)  if $proxy;
@@ -212,7 +242,60 @@ sub anonymize($){
     $string = anonymize_screenos    ($string)  if $screenos;
     $string = anonymize_junos       ($string)  if $junos;
     $string = anonymize_custom      ($string)  if $custom;
+    $string = anonymize_aws         ($string)  if $aws;
     return "$string$line_ending";
+}
+
+sub anonymize_db($){
+    my $s = shift;
+    $s =~ s/((?:--?(?:[\w-]+-)*(?:db|database)-?name)[=\s:]+)\S+/$1<database>/gi;
+    $s =~ s/((?:--?(?:[\w-]+-)*(?:db|database)-?instance(?:-?(?:id|name))?)[=\s:]+)\S+/$1<database_instance>/gi;
+    $s =~ s/((?:--?(?:[\w-]+-)*schema(?:-?(?:id|name))?)[=\s:]+)\S+/$1<schema>/gi;
+    $s =~ s/(\s(?:in|of|for)\s+(column|table|database|schema)[\s:]+['"])[^'"]+/$1<$2>/gi;
+    $s =~ s{/+user/+hive/+warehouse/+(?:[A-Za-z0-9_-]+/+)*[A-Za-z0-9_-]+\.db/+[A-Za-z0-9_-]+}{/user/hive/warehouse/<database>.db/<table>}gi;
+    return $s;
+}
+
+sub anonymize_generic($){
+    my $s = shift;
+    $s =~ s{\b(fileb?)://[^\s'"<>]+}{$1://<file>}gi;
+    $s =~ s/((?:--?(?:[\w-]+-)*key(?:-?(?:id|name|identifier))?)[=\s:]+)\S+/$1<key>/gi;
+    $s =~ s/((?:--?(?:[\w-]+-)*cluster(?:-?(?:id|name|identifier))?)[=\s:]+)\S+/$1<cluster>/gi;
+    $s =~ s/((?:--?(?:[\w-]+-)*function(?:-?(?:id|name|identifier))?)[=\s:]+)\S+/$1<function>/gi;
+    $s =~ s/((?:--?(?:[\w-]+-)*load-?balancer(?:-?(?:id|name|identifier))?)[=\s:]+)\S+/$1<load_balancer_name>/gi;
+    $s =~ s/(\w_key[=\s:]+)\S+/$1<key>/gi;
+    return $s;
+}
+
+sub anonymize_ldap($){
+    my $s = shift;
+    my $values = qr/[\\%\s\w-]+/;
+    $s =~ s/(\b(CN|DC|L|O|OU|ST|STREET|UID)\s*[=:]+\s*)(?!(?:Person|Schema|Configuration),)([^,]+)/$1 . '<' . lc($2) . '>'/gie;
+    my @attrs = qw(cn department description distinguishedName dn gidNumber givenName homeDirectory member memberOf msSFU30Name msSFU30NisDomain name objectCategory objectGUID objectSid primaryGroupID sAMAccountName sn title uid uidNumber userPassword gn mail surname facsimileTelephoneNumber rfc822Mailbox homeTelephoneNumber pagerTelephoneNumber uniqueMember adminDescription adminDisplayName canonicalName comment displayName displayNamePrintable division employeeID groupMembershipSAM info initials logonWorkstation manager middleName mobile otherHomePhone otherIpPhone otherLoginWorkstations otherMailbox otherMobile otherPager otherTelephone pager personalTitle physicalDeliveryOfficeName possibleInferiors postalAddress postalCode postOfficeBox preferredOU primaryInternationalISDNNumber primaryTelexNumber profilePath proxiedObjectName proxyAddresses registeredAddress scriptPath securityIdentifier servicePrincipalName);
+    my $attrs = join '|', @attrs;
+    $s =~ s{(^\s*($attrs)\s*:+\s*)(.*)$}{$1 . '<' . lc($2) . '>'}ime;
+    $s =~ s{(\b($attrs)\s*=\s*)([\\%\w-]+(?:\s+[\\%\w-]+)*)}{$1 . '<' . lc($2) . '>'}gie;
+    return $s;
+}
+
+sub anonymize_windows($){
+    my $s = shift;
+    $s =~ s/\bS-\d+-\d+-\d+-\d+-\d+-\d+-\d+\b/<windows_SID>/g;
+    return $s;
+}
+
+sub anonymize_aws($){
+    my $s = shift;
+    $s =~ s{\b(arn:[^:]+:[^:]+:[^:]*:)\d+(:([^:/]+)[:/])[\w/.-]+}{$1<account_id>$2<$3>}gi;
+    $s =~ s{\b(arn:[^:]+:[^:]+:[^:]*:)\d*:[\w/.-]+}{$1:<resource>}gi;
+    $s =~ s/\bAKIA[A-Za-z0-9]{16}\b/<access_key>/g;
+    $s =~ s/\bASIA[A-Za-z0-9]{16}\b/<sts_access_key>/g;
+    $s =~ s/\b[A-Za-z0-9][A-Za-z0-9\/+=-]{238,}/<sts_token>/g;
+    $s =~ s/\b[A-Za-z0-9][A-Za-z0-9\/+=-]{38}[A-Za-z0-9]\b/<secret_key>/g;
+    $s =~ s/\bsg-[A-Za-z0-9]{8}\b/<sg-xxxxxxxx>/g;
+    $s =~ s{(\bs3a?)://[^/]+/}{$1://<bucket>/}gi;
+    $s =~ s/(?<!<)\bsubnet-[A-Za-z0-9]{8}\b/<subnet-xxxxxxxx>/g;
+    return $s;
 }
 
 sub anonymize_custom($){
@@ -288,9 +371,19 @@ sub anonymize_ip_prefix($){
 
 sub anonymize_user($){
     my $string = shift;
+    $string =~ s/\b[\w-]{1,15}\\$user_regex\b/<domain>\\<user>/go;
     $string =~ s/(-$user_name$arg_sep)$user/$1<user>/go;
     $string =~ s/\/home\/$user_regex/\/home\/<user>/go;
     $string =~ s/($user_name$arg_sep)\S+/$1<user>/go;
+    return $string;
+}
+
+sub anonymize_group($){
+    my $string = shift;
+    $string =~ s/(-group(?:-?name)?[=\s:]+)\S+/$1<group>/gi;
+    $string =~ s/(group(?:-?name)?[=\s:]+)[\w.-]+/$1<group>/gi;
+    $string =~ s/\bfor\s+group\s+[\w.-]+/for group <group>/gi;
+    $string =~ s{(arn:aws:iam:[^:]*:)\d+(:group/)(?:[\w.-]+/)*[\w.-]+}{$1<account_id>$2<group>}gi;
     return $string;
 }
 
@@ -391,7 +484,7 @@ sub isGenericPythonLogLine(){
 
 sub anonymize_email($){
     my $string = shift;
-    $string =~ s/$email_regex/<email>/go;
+    $string =~ s/$email_regex/<user>\@<domain>/go;
     return $string;
 }
 
@@ -416,6 +509,7 @@ sub anonymize_proxy($){
 
 sub anonymize_http_auth($){
     my $string = shift;
+    $string =~ s/\bAuthorization:\s+Basic\s+[A-Za-z0-9]+=*/Authorization: Basic <token>/g;
     $string =~ s/(https?:\/\/)[^:]+:[^\@]*\@/$1<user>:<password>\@/go;
     $string =~ s/([\w-]*[\s-](?:Authentication|Authorization):\s*(?:Basic|Digest)\s+).+$/$1<auth_token>/go;
     # Proxy auth using Basic with user '.+'
@@ -426,13 +520,10 @@ sub anonymize_http_auth($){
 
 sub anonymize_kerberos($){
     my $string = shift;
-    if($string =~ /\/_HOST\@/){
-        # only take the realm off not the
-        $string =~ s/$user_regex\/_HOST\@$domain_regex/<kerberos_primary>\/_HOST\@<kerberos_realm>/go;
-    } else {
-        # krb5_principal_regex is too permission here since it's designed to permit user input, not to differentiate between arbitrary tokens and definitely kerberos principals
-        $string =~ s/\b$user_regex(?:\/$hostname_regex)?\@$domain_regex\b/<kerberos_principal>/go;
-    }
+    $string =~ s{\bhost/(_HOST|HTTP)\@$hostname_regex}{host/$1\@<domain>}gi;
+    $string =~ s{\bhost/$hostname_regex\@$hostname_regex}{host/<instance>\@<domain>}gi;
+    $string =~ s{\b$user_regex/(_HOST|HTTP)\@$hostname_regex}{<user>/$1\@<domain>}gi;
+    $string =~ s{\b$user_regex/$hostname_regex\@$hostname_regex}{<user>/<instance>\@<domain>}gi;
     return $string;
 }
 
