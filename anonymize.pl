@@ -605,7 +605,6 @@ sub anonymize_http_auth($){
 
 sub anonymize_kerberos($){
     my $string = shift;
-    $string =~ s/\b$user_regex\@$domain_regex/<kerberos_principal>/go;
     $string =~ s{\bhost/(_HOST|HTTP)\@$hostname_regex}{host/$1\@<domain>}gi;
     $string =~ s{\bhost/$hostname_regex\@$hostname_regex}{host/<instance>\@<domain>}gi;
     $string =~ s{\b$user_regex/(_HOST|HTTP)\@$hostname_regex}{<user>/$1\@<domain>}gi;
