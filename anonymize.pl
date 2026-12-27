@@ -237,7 +237,7 @@ sub anonymize($){
     $string = anonymize_mac         ($string)  if $ip_prefix;
     $string = anonymize_db          ($string)  if $db;
     $string = anonymize_generic     ($string)  if $generic;
-    $string = anonymize_kerberos    ($string)  if $kerberos; # must be done before anonymize_email and anonymize_host in order to match, otherwise anonymize_email will leave user@<email_regex>
+    $string = anonymize_kerberos    ($string)  if $kerberos; # must be done before anonymize_email and anonymize_host in order to match
     $string = anonymize_email       ($string)  if $email;    # must be done before anonymize_host in order to match
     $string = anonymize_host        ($string)  if $host;
     $string = anonymize_fqdn        ($string)  if $fqdn     and not $host;
