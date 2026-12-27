@@ -271,7 +271,78 @@ sub anonymize_ldap($){
     my $s = shift;
     my $values = qr/[\\%\s\w-]+/;
     $s =~ s/(\b(CN|DC|L|O|OU|ST|STREET|UID)\s*[=:]+\s*)(?!(?:Person|Schema|Configuration),)([^,]+)/$1 . '<' . lc($2) . '>'/gie;
-    my @attrs = qw(cn department description distinguishedName dn gidNumber givenName homeDirectory member memberOf msSFU30Name msSFU30NisDomain name objectCategory objectGUID objectSid primaryGroupID sAMAccountName sn title uid uidNumber userPassword gn mail surname facsimileTelephoneNumber rfc822Mailbox homeTelephoneNumber pagerTelephoneNumber uniqueMember adminDescription adminDisplayName canonicalName comment displayName displayNamePrintable division employeeID groupMembershipSAM info initials logonWorkstation manager middleName mobile otherHomePhone otherIpPhone otherLoginWorkstations otherMailbox otherMobile otherPager otherTelephone pager personalTitle physicalDeliveryOfficeName possibleInferiors postalAddress postalCode postOfficeBox preferredOU primaryInternationalISDNNumber primaryTelexNumber profilePath proxiedObjectName proxyAddresses registeredAddress scriptPath securityIdentifier servicePrincipalName);
+    my @attrs = qw(
+        adminDescription
+        adminDisplayName
+        canonicalName
+        cn
+        comment
+        department
+        description
+        displayName
+        displayNamePrintable
+        distinguishedName
+        division
+        dn
+        employeeID
+        facsimileTelephoneNumber
+        gidNumber
+        givenName
+        gn
+        groupMembershipSAM
+        homeDirectory
+        homeTelephoneNumber
+        info
+        initials
+        logonWorkstation
+        mail
+        manager
+        member
+        memberOf
+        middleName
+        mobile
+        msSFU30Name
+        msSFU30NisDomain
+        name
+        objectCategory
+        objectGUID
+        objectSid
+        otherHomePhone
+        otherIpPhone
+        otherLoginWorkstations
+        otherMailbox
+        otherMobile
+        otherPager
+        otherTelephone
+        pager
+        pagerTelephoneNumber
+        personalTitle
+        physicalDeliveryOfficeName
+        possibleInferiors
+        postalAddress
+        postalCode
+        postOfficeBox
+        preferredOU
+        primaryGroupID
+        primaryInternationalISDNNumber
+        primaryTelexNumber
+        profilePath
+        proxiedObjectName
+        proxyAddresses
+        registeredAddress
+        rfc822Mailbox
+        sAMAccountName
+        scriptPath
+        securityIdentifier
+        servicePrincipalName
+        sn
+        surname
+        title
+        uid
+        uidNumber
+        uniqueMember
+        userPassword
+    );
     my $attrs = join '|', @attrs;
     $s =~ s{(^\s*($attrs)\s*:+\s*)(.*)$}{$1 . '<' . lc($2) . '>'}ime;
     $s =~ s{(\b($attrs)\s*=\s*)([\\%\w-]+(?:\s+[\\%\w-]+)*)}{$1 . '<' . lc($2) . '>'}gie;
