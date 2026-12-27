@@ -156,6 +156,7 @@ unless(
     $ip +
     $ip_prefix +
     $email +
+    $http_auth +
     $kerberos +
     $network +
     $user +
@@ -593,7 +594,7 @@ sub anonymize_proxy($){
 
 sub anonymize_http_auth($){
     my $string = shift;
-    $string =~ s/\bAuthorization:\s+Basic\s+[A-Za-z0-9]+=*/Authorization: Basic <token>/g;
+    $string =~ s/\b((?:Proxy-)?Authorization:\s+(?:Basic|Bearer|Digest)\s+)[A-Za-z0-9+\/=]+/$1<token>/g;
     $string =~ s/(https?:\/\/)[^:]+:[^\@]*\@/$1<user>:<password>\@/go;
     $string =~ s/([\w-]*[\s-](?:Authentication|Authorization):\s*(?:Basic|Digest)\s+).+$/$1<auth_token>/go;
     # Proxy auth using Basic with user '.+'
