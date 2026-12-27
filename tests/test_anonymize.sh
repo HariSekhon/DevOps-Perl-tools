@@ -65,6 +65,14 @@ if [ -z "$test_nums" ]; then
     # shellcheck disable=SC2086
     run_grep "<ip_x.x.x>.1" $anonymize --ip-prefix <<< "4.3.2.1"
 
+    echo "testing --http-auth Basic token with base64 + and / characters:"
+    # shellcheck disable=SC2086
+    run_grep "Authorization: Basic <token>" $anonymize --http-auth <<< "Authorization: Basic ab+cd/ef="
+
+    echo "testing --http-auth Bearer scheme:"
+    # shellcheck disable=SC2086
+    run_grep "Authorization: Bearer <token>" $anonymize --http-auth <<< "Authorization: Bearer xyz"
+
     #echo "testing --hash-hostnames:"
     #run_grep "^http://[a-f0-9]{12}:80/path$" $anonymize --hash-hostnames <<< "http://test.domain.com:80/path"
 fi
