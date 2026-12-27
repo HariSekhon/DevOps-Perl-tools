@@ -104,7 +104,7 @@ my $skip_exceptions = 0;
     "G|group"       => [ \$group,       "Apply group name anonymization" ],
     "p|password"    => [ \$password,    "Apply password anonymization against --password switches (can't catch MySQL -p<password> since it's too ambiguous with bunched arguments, can use --custom to work around). Also covers curl -u user:password" ],
     "T|http-auth"   => [ \$http_auth,   "Apply HTTP auth anonymization to replace http://username:password\@ => http://<user>:<password>\@. Also works with https://" ],
-    "k|kerberos"    => [ \$kerberos,    "Kerberos 5 principals in the form <user>/<instance>@<domain> (where <domain> must match a valid domain name - otherwise use --custom and populate anonymize_custom.conf). This is applied before --email in order to not prevent the email replacement leaving this as user/host\@realm to user/<email_regex>, which would have exposed 'user'" ],
+    "k|kerberos"    => [ \$kerberos,    "Kerberos 5 principals in the form <user>/<instance>@<domain> (where <domain> must match a valid domain name - otherwise use --custom and populate anonymize_custom.conf). This is applied before --email in order to prevent the email replacement leaving user/host\@realm as user/<email_regex>, which would have exposed 'user'" ],
     "E|email"       => [ \$email,       "Apply email format anonymization" ],
     "L|ldap"        => [ \$ldap,        "Apply LDAP distinguished name and attribute anonymization" ],
     "W|windows"     => [ \$windows,     "Apply Windows SID anonymization" ],
