@@ -93,6 +93,8 @@
 [![Perl versions](https://img.shields.io/badge/Perl-5.10+-39457E?logo=perl)](https://github.com/HariSekhon/DevOps-Perl-tools)
 [![Perl](https://github.com/HariSekhon/DevOps-Perl-tools/workflows/Perl/badge.svg)](https://github.com/HariSekhon/DevOps-Perl-tools/actions?query=workflow%3A%22Perl%22)
 
+[![DeepWiki](https://img.shields.io/badge/DeepWiki-Documentation-0052CC?logo=googledocs&logoColor=white)](https://deepwiki.com/HariSekhon/DevOps-Perl-tools)
+
 [git.io/perl-tools](https://git.io/perl-tools)
 
 ## Linux, Web, Anonymizer, SQL ReCaser, Hadoop, Hive, Solr, Big Data & NoSQL Tools
